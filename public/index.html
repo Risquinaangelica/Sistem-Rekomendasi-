@@ -4,16 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kineku — prototype rekomendasi film WRMF</title>
-<meta name="claude:search" content="Prototype aplikasi streaming film bernuansa biru dengan layout bento: kartu pilihan teratas, profil selera per genre, dan mode swipe ala aplikasi kencan untuk menyukai film. Setiap like langsung memperbarui rekomendasi WRMF (matrix factorization) di browser. Ada filter mood, pencarian, detail film, dan film mirip.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://image.tmdb.org">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: santai, percaya diri, sedikit nakal — bahasa gen z, tapi rapi dan cepat dipakai
-   IDEA: "feed selera" — beranda bento yang memperlihatkan model belajar dari like kamu secara live
-   PICTURE: bento hero (pilihan teratas + Vibe kamu + Swipe mode) dan deck kartu yang bisa di-swipe
-   COLOUR and TYPE: malam kobalt #060a1a, biru listrik #3d7bff, es #8fd3ff, aksen lime #c8ff4d kecil untuk "match"; Plus Jakarta Sans 400–800
-   LAYOUT: nav pill, bento 4 kolom → 1 kolom di HP, chip mood, baris geser; overlay swipe layar penuh */
+/* Kineku: tema gelap biru. Isi file ini: variabel warna, navigasi, artwork cadangan, bento beranda, chip genre, baris & kartu, swipe, dialog. */
 :root{color-scheme:dark;--bg:#060a1a;--bg2:#0d1430;--bg3:#18224a;--line:rgba(143,211,255,.14);--ink:#eef3ff;--mute:#93a0c4;--blue:#3d7bff;--ice:#8fd3ff;--lime:#c8ff4d;--r:20px}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--ink);font:16px/1.5 'Plus Jakarta Sans',system-ui,sans-serif;overflow-x:clip;background:radial-gradient(900px 600px at 85% -10%,rgba(61,123,255,.28),transparent 60%),radial-gradient(700px 500px at -10% 30%,rgba(143,211,255,.12),transparent 60%),var(--bg);background-attachment:fixed}
@@ -102,7 +97,7 @@ img.po1.ok{opacity:1}
 .vibename{font-size:clamp(22px,2.2vw,28px);font-weight:800;margin-bottom:14px;letter-spacing:-.03em}
 .vibename span{background:linear-gradient(90deg,var(--ice),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
 .swp{cursor:pointer;background:linear-gradient(140deg,#2a5cff,#173194 70%);border-color:rgba(143,211,255,.35)}
-.swp h3{font-size:22px;margin-bottom:6px}.swp p{margin:0;font-size:14px;color:#dce6ff;max-width:17ch;position:relative;z-index:2}
+.swp h3{font-size:22px;margin-bottom:6px}.swp p{margin:0;font-size:14px;color:#dce6ff;max-width:26ch;position:relative;z-index:2}
 .stack{position:absolute;right:6px;bottom:-40px;width:88px;height:120px}
 .stack .art{position:absolute;inset:0;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.5)}
 .stack .art .tt{display:none}
@@ -278,8 +273,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GC = {Action:['#2e55d6','#081233','#ff8a5c'],Adventure:['#1f7fbf','#061a2e','#ffd36b'],Animation:['#5a5cff','#1a0f4d','#ffe08a'],Children:['#22a6b3','#0b2a52','#c7fff4'],Comedy:['#3a8dff','#3d1a6e','#fff1a8'],Crime:['#2b3550','#05070f','#7fb3ff'],Documentary:['#3c6e7a','#0b1a20','#d9f7ff'],Drama:['#4a3fa8','#0d0a2a','#f0b6e0'],Fantasy:['#7a4dff','#170a40','#ffc9f2'],'Film-Noir':['#2c2f3a','#000','#e8e8e8'],Horror:['#3a1440','#030108','#ff5577'],IMAX:['#2f7fd1','#081629','#9be3ff'],Musical:['#b04fd6','#2a0b40','#ffd0f0'],Mystery:['#1e3f7a','#050c1f','#a8c5ff'],Romance:['#c4579b','#2d0f3d','#ffd6e8'],'Sci-Fi':['#0fa3c9','#04173a','#7ff7ff'],Thriller:['#2a4a6b','#050d18','#c8ff4d'],War:['#56607a','#11141c','#f2d28b'],Western:['#9a6a4a','#24160c','#ffd59a']};
 const FONT = g => /Horror|Thriller|Crime|War|Film-Noir|Action/.test(g) ? 1 : /Drama|Romance|Musical|Mystery/.test(g) ? 2 : /Animation|Children|Comedy|Fantasy/.test(g) ? 3 : 0;
-const MOODS = [['Semua', () => true], ['Ngakak', it => it.g.includes('Comedy')], ['Tegang', it => it.g.some(g => /Thriller|Horror|Crime|Mystery/.test(g))], ['Baper', it => it.g.some(g => /Romance|Drama/.test(g))], ['Seru', it => it.g.some(g => /Action|Adventure/.test(g))], ['Imajinasi', it => it.g.some(g => /Sci-Fi|Fantasy|Animation/.test(g))], ['Nostalgia', it => it.y && it.y < 1990], ['Fresh', it => it.y && it.y >= 2005]];
-const VIBES = {Comedy: 'si paling ngakak', Drama: 'si paling deep talk', Action: 'adrenalin junkie', Thriller: 'pemburu plot twist', Crime: 'detektif dadakan', 'Sci-Fi': 'anak multiverse', Romance: 'tim baper', Adventure: 'penjelajah', Animation: 'inner child aman', Fantasy: 'penghuni dunia lain', Horror: 'pemberani (katanya)', Mystery: 'tukang overthinking', Children: 'inner child aman', War: 'sejarah enjoyer', Musical: 'main character', Documentary: 'si paling fakta', Western: 'koboi kota', 'Film-Noir': 'old soul', IMAX: 'pecinta layar lebar'};
+const MOODS = [['Semua', () => true], ['Komedi', it => it.g.includes('Comedy')], ['Tegang', it => it.g.some(g => /Thriller|Horror|Crime|Mystery/.test(g))], ['Drama', it => it.g.includes('Drama')], ['Romantis', it => it.g.includes('Romance')], ['Aksi', it => it.g.includes('Action')], ['Sci-Fi & Fantasi', it => it.g.some(g => /Sci-Fi|Fantasy/.test(g))], ['Animasi', it => it.g.includes('Animation')], ['Klasik', it => it.y && it.y < 1990], ['2000-an', it => it.y >= 2000 && it.y <= 2009]];
 const HEART = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2.3 4.5 6 4.5c2.2 0 3.6 1.2 4.4 2.4l1.6 2 1.6-2c.8-1.2 2.2-2.4 4.4-2.4 3.7 0 5.6 3.9 4 7.2C19.5 16.4 12 21 12 21Z"/></svg>';
 const HEART_O = HEART.replace('fill="currentColor"', 'fill="none" stroke="currentColor" stroke-width="2.2"');
 $('[data-sw="1"]').innerHTML = HEART;
@@ -323,7 +317,7 @@ let busy = false;
 async function sync(task) {             // jalankan aksi ke server, lalu perbarui state
   if (busy) return false; busy = true;
   try { applyState(await task()); if (likes.length) await similar(likes[likes.length - 1]); return true; }
-  catch (e) { toast('Server nggak merespons. Pastikan "npm start" masih jalan.'); return false; }
+  catch (e) { toast('Server tidak merespons. Pastikan "npm start" masih berjalan.'); return false; }
   finally { busy = false; }
 }
 
@@ -351,21 +345,21 @@ const moodF = j => MOODS[mood][1](items[j]);
 function renderBento() {
   const n = likes.length, j = topBy(scores || pop, 1, moodF)[0] ?? topBy(scores || pop, 1)[0], it = items[j], on = liked(j);
   const v = vibe(), stackIds = topBy(scores || pop, 3, j2 => j2 !== j);
-  const why = scores ? `Paling nyambung sama selera dari ${n} film yang kamu like, terutama <b>${esc(items[closestLiked(j)].dt)}</b>.` : 'Film yang paling banyak ditonton di sini. Like apa aja, nanti kartu ini berubah jadi rekomendasi khusus buat kamu.';
-  $('#bento').innerHTML = `<article class="tile pick${it.poster ? ' hasp' : ''}">${art(j, '', 'w500', true)}${it.poster ? `<div class="hp">${poImg(it, 'w500', 'po1')}</div>` : ''}<div class="pc"><span class="tag">${scores ? 'Pilihan teratas buat kamu' : 'Lagi paling rame'}${mood ? ' · ' + MOODS[mood][0] : ''}</span>
+  const why = scores ? `Paling cocok dengan ${n} film yang kamu suka, terutama <b>${esc(items[closestLiked(j)].dt)}</b>.` : 'Film yang paling banyak dinilai di dataset ini. Sukai beberapa film, lalu kartu ini akan berubah jadi rekomendasi untukmu.';
+  $('#bento').innerHTML = `<article class="tile pick${it.poster ? ' hasp' : ''}">${art(j, '', 'w500', true)}${it.poster ? `<div class="hp">${poImg(it, 'w500', 'po1')}</div>` : ''}<div class="pc"><span class="tag">${scores ? 'Pilihan teratas untukmu' : 'Paling banyak dinilai'}${mood ? ' · ' + esc(MOODS[mood][0]) : ''}</span>
     <h1 class="tt f${FONT(it.g[0])}">${esc(it.dt)}</h1>
     <div class="meta">${scores ? `<span class="mt">${matchPct(j)}% match</span>` : ''}<span>${it.y || ''}</span><span>${esc(it.g.join(' · '))}</span></div>
     <p class="why">${why}</p>
     <div class="btns"><button class="b1 ${on ? 'on' : ''}" data-like="${j}">${on ? HEART : HEART_O}${on ? 'Disukai' : 'Suka'}</button><button class="b2" data-open="${j}">Detail</button></div></div></article>
-  <article class="tile vibe"><div class="th"><span>Vibe kamu</span><span>update tiap like</span></div>
-    ${v.length ? `<div class="vibename">Kamu <span>${esc(VIBES[v[0][0]] || v[0][0])}</span></div>${v.map(([g, p]) => `<div class="bar"><span>${esc(g)}</span><span class="tr"><i style="width:${p}%"></i></span><b>${p}%</b></div>`).join('')}` : `<div class="vibename">Vibe kamu <span>masih misteri</span></div><p class="why" style="margin:0">Like minimal 1 film. Bar genre di sini kebentuk dari like kamu ditambah rekomendasi teratas model.</p>`}</article>
-  <article class="tile swp" data-go="swipe" role="button" tabindex="0"><h3>Swipe mode</h3><p>Geser kanan kalau suka. Rekomendasi berubah live di setiap swipe.</p><div class="stack">${stackIds.map(x => art(x, '', 'w154')).join('')}</div></article>
+  <article class="tile vibe"><div class="th"><span>Selera kamu</span><span>diperbarui tiap like</span></div>
+    ${v.length ? `<div class="vibename">Genre favoritmu: <span>${esc(v[0][0])}</span></div>${v.map(([g, p]) => `<div class="bar"><span>${esc(g)}</span><span class="tr"><i style="width:${p}%"></i></span><b>${p}%</b></div>`).join('')}` : `<div class="vibename">Genre favoritmu: <span>belum ada</span></div><p class="why" style="margin:0">Sukai minimal 1 film dulu. Grafik ini dihitung dari film yang kamu suka ditambah rekomendasi teratas model.</p>`}</article>
+  <article class="tile swp" data-go="swipe" role="button" tabindex="0"><h3>Swipe mode</h3><p>Suka filmnya? Geser ke kanan. Kalau kurang cocok, geser ke kiri. Rekomendasi ikut berubah setiap kamu memilih.</p><div class="stack">${stackIds.map(x => art(x, '', 'w154')).join('')}</div></article>
   <article class="tile"><div class="th"><span>Personalisasi</span></div><div class="prog"><div class="ring" style="--p:${Math.min(100, n / FULL * 100)}"><span>${Math.min(n, FULL)}/${FULL}</span></div>
-    <p>${n === 0 ? 'Belum kenal kamu. Sementara ini yang tampil film populer.' : n < FULL ? `${FULL - n} like lagi biar 100% dari model WRMF. Sekarang masih dicampur film populer.` : 'Full personal. Semua rekomendasi dihitung dari vektor selera kamu.'}</p></div></article>`;
+    <p>${n === 0 ? 'Belum memilih film? Coba lihat beberapa film populer ini dulu.' : n < FULL ? `Tinggal ${FULL - n} film lagi supaya rekomendasi sepenuhnya dari model WRMF. Sekarang masih dicampur film populer.` : 'Rekomendasi sekarang sepenuhnya dihitung dari film-film yang kamu suka.'}</p></div></article>`;
 }
 
 function renderMoods() {
-  $('#moods').innerHTML = `<span class="lbl">Lagi pengen</span>` + MOODS.map(([m], i) => `<button data-mood="${i}" aria-pressed="${i === mood}">${m}</button>`).join('');
+  $('#moods').innerHTML = `<span class="lbl">Lagi mau nonton apa?</span>` + MOODS.map(([m], i) => `<button data-mood="${i}" aria-pressed="${i === mood}">${esc(m)}</button>`).join('');
 }
 
 function renderRows(flash) {
@@ -373,17 +367,17 @@ function renderRows(flash) {
   rid = 0; let h = '';
   if (scores) {
     const rec = topBy(scores, 24, moodF);
-    h += row(mood ? `Buat kamu · ${MOODS[mood][0]}` : 'Buat kamu', likes.length < FULL ? `dari ${likes.length} like · masih dicampur film populer` : `WRMF fold-in dari ${likes.length} like`, rec, {id: 'rec', flash, markNew: true});
+    h += row(mood ? `Buat kamu · ${MOODS[mood][0]}` : 'Buat kamu', likes.length < FULL ? `dari ${likes.length} film yang kamu suka · masih dicampur film populer` : `WRMF fold-in dari ${likes.length} film yang kamu suka`, rec, {id: 'rec', flash, markNew: true});
     prevTop = new Set(rec);
     const s = likes[likes.length - 1];
     h += row('Karena kamu suka ' + items[s].dt, 'paling dekat di ruang laten', simList(s, 18, moodF), {id: 'because'});
-  } else h += `<div class="hint px" style="margin-inline:max(4vw,16px)"><b>Rekomendasi muncul otomatis.</b> Tekan ♥ di film mana aja atau coba Swipe mode. Setiap like langsung mengubah baris "Buat kamu".</div>`;
-  h += row('Lagi rame minggu ini', 'peringkat jumlah rating', topBy(pop, 10, moodF), {id: 'top', ranked: true});
+  } else h += `<div class="hint px" style="margin-inline:max(4vw,16px)"><b>Pilih beberapa film yang kamu suka</b> dengan menekan ♥, atau coba Swipe mode. Rekomendasinya akan muncul di sini.</div>`;
+  h += row('Paling banyak dinilai', 'berdasarkan jumlah rating di MovieLens', topBy(pop, 10, moodF), {id: 'top', ranked: true});
   const gs = mood ? [] : ['Comedy', 'Drama', 'Action', 'Sci-Fi', 'Thriller', 'Animation', 'Romance'];
   vibe().slice(0, 2).forEach(([g]) => { if (!mood) { const i = gs.indexOf(g); if (i > -1) gs.splice(i, 1); gs.unshift(g); } });
   gs.slice(0, 6).forEach(g => h += row(g, scores ? 'diurutkan sesuai selera kamu' : 'terpopuler', topBy(scores || pop, 18, j => items[j].g.includes(g)), {id: 'g-' + g}));
   if (mood) h += row('Semua ' + MOODS[mood][0], 'diurutkan untukmu', topBy(scores || pop, 40, moodF).slice(10), {id: 'moodall'});
-  h += `<p class="foot px">Prototype tugas Sistem Rekomendasi · model WRMF-(2) dilatih pada MovieLens · <button data-how>Cara kerja &amp; kredit</button> · Poster dari TMDB</p>`;
+  h += `<p class="foot px">Tugas Sistem Rekomendasi · Kelompok 7 · WRMF-(2) pada MovieLens 10M · <button data-how>Cara kerja &amp; kredit</button> · Poster dari TMDB</p>`;
   $('#rows').innerHTML = h;
   document.querySelectorAll('#rows .track').forEach(t => { if (t.id !== 'rec' && keep[t.id]) t.scrollLeft = keep[t.id]; });
 }
@@ -395,8 +389,8 @@ function renderGrid(title, list, empty) {
 
 function render(flash) {
   const q = $('#q').value.trim().toLowerCase();
-  if (q) { const list = [...pop.keys()].filter(j => items[j].t.toLowerCase().includes(q) || items[j].dt.toLowerCase().includes(q) || items[j].g.some(g => g.toLowerCase() === q)).sort((a, b) => pop[b] - pop[a]).slice(0, 60); return renderGrid(`Hasil “${esc(q)}”`, list, `Nggak ketemu. Katalognya ${N.toLocaleString('id-ID')} film (yang punya ≥ 20 rating di MovieLens).`); }
-  if (view === 'mylist') return renderGrid(`Sukaku · ${likes.length} film`, [...likes].reverse(), 'Belum ada yang di-like. Tekan ♥ di film mana aja, atau coba Swipe mode.');
+  if (q) { const list = [...pop.keys()].filter(j => items[j].t.toLowerCase().includes(q) || items[j].dt.toLowerCase().includes(q) || items[j].g.some(g => g.toLowerCase() === q)).sort((a, b) => pop[b] - pop[a]).slice(0, 60); return renderGrid(`Hasil “${esc(q)}”`, list, `Film tidak ditemukan. Katalog berisi ${N.toLocaleString('id-ID')} film dari MovieLens (minimal 20 rating).`); }
+  if (view === 'mylist') return renderGrid(`Sukaku · ${likes.length} film`, [...likes].reverse(), 'Belum ada film yang kamu suka. Tekan ♥ pada sebuah film, atau coba Swipe mode.');
   renderBento(); renderMoods(); renderRows(flash);
 }
 
@@ -409,15 +403,15 @@ function buildDeck() {             // selang-seling: rekomendasi (exploit) & fil
   deck = out;
 }
 function renderDeck() {
-  $('#deck').innerHTML = deck.slice(0, 3).map((j, i) => `<div class="sc ${i === 0 ? 'top' : ''}" data-j="${j}"><span class="stamp y">SUKA</span><span class="stamp n">SKIP</span>${art(j, '', 'w500')}<div class="scm">${items[j].poster ? `<b class="sct">${esc(items[j].dt)}</b>` : ''}${matchPct(j) ? `<span class="mt">${matchPct(j)}% match</span>` : ''}<span>${items[j].y || ''}</span><span>${esc(items[j].g.slice(0, 3).join(' · '))}</span></div></div>`).reverse().join('') || '<p class="empty" style="padding:40px;text-align:center">Kartunya habis. Tutup dulu, lalu buka lagi.</p>';
+  $('#deck').innerHTML = deck.slice(0, 3).map((j, i) => `<div class="sc ${i === 0 ? 'top' : ''}" data-j="${j}"><span class="stamp y">SUKA</span><span class="stamp n">LEWATI</span>${art(j, '', 'w500')}<div class="scm">${items[j].poster ? `<b class="sct">${esc(items[j].dt)}</b>` : ''}${matchPct(j) ? `<span class="mt">${matchPct(j)}% match</span>` : ''}<span>${items[j].y || ''}</span><span>${esc(items[j].g.slice(0, 3).join(' · '))}</span></div></div>`).reverse().join('') || '<p class="empty" style="padding:40px;text-align:center">Kartunya habis. Tutup dulu, lalu buka lagi.</p>';
   // kartu teratas harus di DOM paling akhir agar tampil di atas; nth-child styling dibalik
   const cards = [...$('#deck').children]; cards.forEach((c, i) => { const d = cards.length - 1 - i; c.style.zIndex = 10 - d; c.style.transform = d ? `scale(${1 - d * .04}) translateY(${d * 24}px)` : ''; c.style.opacity = d ? 1 - d * .3 : 1; });
   bindDrag();
 }
 function renderLive() {
   const top = scores ? topBy(scores, 6) : [];
-  $('#live').innerHTML = `<h3>Rekomendasi kamu, live</h3><p class="sub">${scores ? (likes.length < FULL ? `${likes.length} like · makin akurat sampai ${FULL}` : `${likes.length} like · full WRMF`) : 'Swipe kanan satu film dan daftar ini langsung muncul'}</p>` +
-    (top.length ? `<ol>${top.map((j, i) => `<li class="${prevLive.includes(j) ? '' : 'up'}"><span class="n">${i + 1}</span>${art(j, '', 'w92')}<span class="t">${esc(items[j].dt)}<small>${esc(items[j].g.slice(0, 2).join(', '))}</small></span><span class="mt">${matchPct(j)}%</span></li>`).join('')}</ol>` : '<div class="emptyl">Belum ada like.</div>');
+  $('#live').innerHTML = `<h3>Rekomendasi untukmu</h3><p class="sub">${scores ? (likes.length < FULL ? `${likes.length} film disukai · makin akurat sampai ${FULL}` : `${likes.length} film disukai · sepenuhnya WRMF`) : 'Geser kanan satu film, dan daftar ini langsung muncul'}</p>` +
+    (top.length ? `<ol>${top.map((j, i) => `<li class="${prevLive.includes(j) ? '' : 'up'}"><span class="n">${i + 1}</span>${art(j, '', 'w92')}<span class="t">${esc(items[j].dt)}<small>${esc(items[j].g.slice(0, 2).join(', '))}</small></span><span class="mt">${matchPct(j)}%</span></li>`).join('')}</ol>` : '<div class="emptyl">Belum ada film yang kamu suka.</div>');
   prevLive = top;
 }
 function decide(yes) {
@@ -442,9 +436,9 @@ async function openDetail(j) {
   await similar(j).catch(() => {});
   const it = items[j], on = liked(j), m = matchPct(j);
   $('#dlgBody').innerHTML = `<div class="mh">${art(j, 'mbg', 'w500', true)}<button class="x" data-x aria-label="Tutup">×</button>
-  <div class="mc">${it.poster ? `<div class="mp">${poImg(it, 'w342', 'po1')}</div>` : ''}<div class="mi"><h2 class="tt f${FONT(it.g[0])}">${esc(it.dt)}</h2><div class="btns"><button class="b1 ${on ? 'on' : ''}" data-like="${j}">${on ? HEART : HEART_O}${on ? 'Disukai' : 'Suka'}</button><button class="b2" data-dis="${j}">${dis.has(j) ? 'Tampilkan lagi' : 'Nggak tertarik'}</button></div></div></div></div>
+  <div class="mc">${it.poster ? `<div class="mp">${poImg(it, 'w342', 'po1')}</div>` : ''}<div class="mi"><h2 class="tt f${FONT(it.g[0])}">${esc(it.dt)}</h2><div class="btns"><button class="b1 ${on ? 'on' : ''}" data-like="${j}">${on ? HEART : HEART_O}${on ? 'Disukai' : 'Suka'}</button><button class="b2" data-dis="${j}">${dis.has(j) ? 'Tampilkan lagi' : 'Tidak tertarik'}</button></div></div></div></div>
   <div class="mb"><div class="meta">${m ? `<span class="mt">${m}% match</span>` : ''}<span>${it.y || ''}</span><span>${esc(it.g.join(' · '))}</span><span>${it.p} orang merating</span></div>
-  <p class="why">${scores ? (on ? 'Film ini ikut membentuk vektor selera kamu.' : `Paling mirip dengan film yang kamu like: <b>${esc(items[closestLiked(j)].dt)}</b>. Skor model: ${scores[j].toFixed(2)} (z-score).`) : 'Like film ini buat mulai bikin rekomendasi khusus kamu.'}</p>
+  <p class="why">${scores ? (on ? 'Film ini ikut membentuk profil seleramu.' : `Paling mirip dengan film yang kamu suka: <b>${esc(items[closestLiked(j)].dt)}</b>. Skor model: ${scores[j].toFixed(2)} (z-score).`) : 'Sukai film ini untuk mulai mendapat rekomendasi yang disesuaikan denganmu.'}</p>
   <h3>Mirip film ini</h3><div class="mgrid">${simList(j, 9).map(x => card(x)).join('')}</div></div>`;
   const d = $('#dlg'); if (!d.open) { d.showModal(); d.scrollTop = 0; }
 }
@@ -453,13 +447,13 @@ function openHow() {
   $('#dlgBody').innerHTML = `<button class="x" data-x aria-label="Tutup">×</button><div class="how"><h2>Cara kerja</h2>
   <p>Model <b>WRMF-(2)</b>: one-class matrix factorization point-wise dengan ALS (Chen &amp; Lin, RecSys 2024). Dilatih pada <code>${esc(m.dataset)}</code>: ${m.n_users} user × ${m.n_items} film, k = ${m.k}, α = ${m.alpha}, λ = ${m.lam}, γ₀ = ${m.gamma0}.</p>
   <p>Server Node.js memuat faktor film <code>H</code> hasil training notebook. Setiap like dikirim ke <code>POST /api/users/:id/likes</code>, server menghitung ulang vektor selera <code>w</code> lewat satu sistem ${m.k}×${m.k} (fold-in, sama dengan satu langkah ALS), lalu skor film = <code>H·w</code>. Tidak ada training ulang, dan like kamu tersimpan di server.</p>
-  <p>Kalau like masih di bawah ${FULL}, skor WRMF dicampur popularitas: bobot WRMF = like / ${FULL}. Di simulasi cold-start notebook, fold-in dari 1 film masih kalah dari rekomendasi populer. "% match" adalah peringkat persentil, bukan probabilitas. "Vibe kamu" = sebaran genre dari film yang di-like ditambah 30 rekomendasi teratas.</p>
-  <p>Swipe mode menyelang-nyeling film rekomendasi teratas (exploit) dengan film populer acak (explore), supaya profil kamu nggak cuma muter di satu genre.</p>
+  <p>Kalau film yang disukai masih kurang dari ${FULL}, skor WRMF dicampur popularitas: bobot WRMF = jumlah film disukai / ${FULL}. Di simulasi cold-start pada notebook, fold-in dari 1 film masih kalah dari rekomendasi populer. "% match" adalah peringkat persentil, bukan probabilitas. Bagian "Selera kamu" = sebaran genre dari film yang disukai ditambah 30 rekomendasi teratas.</p>
+  <p>Swipe mode menyelang-nyeling film rekomendasi teratas (exploit) dengan film populer acak (explore), supaya profilmu tidak terpaku pada satu genre.</p>
   <table><tbody>${['NDCG@10', 'Recall@10', 'NDCG@50', 'Recall@50', 'Recall@200'].map(k => `<tr><td>${k} (test set, ×100)</td><td>${t[k]}</td></tr>`).join('')}</tbody></table>
   <h3>Kredit</h3>
   <div class="credit"><img src="/tmdb-logo.svg" alt="TMDB" onerror="this.replaceWith(document.createTextNode('TMDB'))"><span>This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Poster film berasal dari TMDB.</span></div>
   <div class="credit"><span>Data rating: MovieLens 10M (GroupLens Research, University of Minnesota).</span></div>
-  <p style="margin-top:18px"><button class="b2" data-reset>Hapus semua like & mulai ulang</button></p></div>`;
+  <p style="margin-top:18px"><button class="b2" data-reset>Hapus semua pilihan dan mulai ulang</button></p></div>`;
   const d = $('#dlg'); if (!d.open) d.showModal();
 }
 
@@ -470,7 +464,7 @@ async function toggleLike(j) {
   const was = liked(j);
   if (!await sync(() => was ? del(`/users/${uid}/likes/${j}`) : post(`/users/${uid}/likes`, {idx: j}))) return;
   render(!was);
-  if (!was) toast(likes.length === 1 ? 'Rekomendasi pertamamu muncul ↓' : likes.length < FULL ? `Rekomendasi diperbarui · ${FULL - likes.length} like lagi` : 'Rekomendasi diperbarui');
+  if (!was) toast(likes.length === 1 ? 'Rekomendasi sudah muncul di bawah.' : likes.length < FULL ? `Rekomendasi diperbarui · tinggal ${FULL - likes.length} film lagi` : 'Rekomendasi diperbarui');
   if ($('#dlg').open && $('#dlgBody .mh')) openDetail(+$('#dlgBody .mh [data-like]').dataset.like);
 }
 
