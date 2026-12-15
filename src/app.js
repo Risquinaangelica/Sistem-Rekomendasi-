@@ -1,7 +1,10 @@
 // REST API Kineku. Semua logika rekomendasi berjalan di server; frontend hanya menampilkan.
 import express from 'express';
 
-export function createApp({ model, store, publicDir }) {
+export function createApp({ model, store, publicDir, posters = {} }) {
+  // poster_path TMDB per film (data/posters.json), dipasang ke tiap item supaya ikut terkirim ke UI
+  for (const it of model.items) it.poster = posters[it.movieId] ?? null;
+
   const app = express();
   app.use(express.json());
   if (publicDir) app.use(express.static(publicDir));

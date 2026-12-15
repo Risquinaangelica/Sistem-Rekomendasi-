@@ -6,6 +6,7 @@
 <title>Kineku — prototype rekomendasi film WRMF</title>
 <meta name="claude:search" content="Prototype aplikasi streaming film bernuansa biru dengan layout bento: kartu pilihan teratas, profil selera per genre, dan mode swipe ala aplikasi kencan untuk menyukai film. Setiap like langsung memperbarui rekomendasi WRMF (matrix factorization) di browser. Ada filter mood, pencarian, detail film, dan film mirip.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://image.tmdb.org">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: santai, percaya diri, sedikit nakal — bahasa gen z, tapi rapi dan cepat dipakai
@@ -60,6 +61,13 @@ nav.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16p
 .art.s2::before{background:linear-gradient(to top,rgba(0,0,0,.6) 0 34%,transparent 34%),radial-gradient(60% 50% at var(--x) 66%,var(--c3),transparent 70%)}
 .art.s3::before{background:repeating-radial-gradient(circle at var(--x) var(--y),transparent 0 24px,rgba(255,255,255,.09) 24px 28px)}
 .art::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(160deg,rgba(61,123,255,.28),transparent 45%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E");mix-blend-mode:overlay}
+/* poster TMDB: lapisan di atas artwork generatif (artwork tetap jadi placeholder & cadangan kalau poster kosong/gagal) */
+.art img.po{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}
+.art img.po.ok{opacity:1}
+.art.amb img.po{filter:blur(26px) saturate(1.3) brightness(.85);transform:scale(1.35)}
+.art.amb img.po.ok{opacity:.75}
+img.po1{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}
+img.po1.ok{opacity:1}
 .tt{font-weight:800;line-height:.98;letter-spacing:-.03em;text-wrap:balance;text-shadow:0 2px 16px rgba(0,0,0,.5)}
 .f1{text-transform:uppercase;letter-spacing:-.01em}.f2{font-style:italic;font-weight:700}.f3{text-transform:lowercase;letter-spacing:-.05em}
 </style>
@@ -70,6 +78,9 @@ nav.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16p
 .tile{border-radius:var(--r);background:var(--bg2);border:1px solid var(--line);padding:20px;position:relative;overflow:hidden}
 .pick{grid-column:span 2;grid-row:span 2;padding:0;min-height:440px;display:flex;flex-direction:column;justify-content:flex-end}
 .pick .art{position:absolute;inset:0}.pick .art .tt{display:none}
+.pick .hp{position:absolute;z-index:2;right:24px;top:24px;width:clamp(130px,16vw,210px);aspect-ratio:2/3;border-radius:16px;overflow:hidden;background:var(--bg3);box-shadow:0 18px 44px rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.22)}
+.pick.hasp .pc{padding-right:calc(clamp(130px,16vw,210px) + 52px)}
+@media(max-width:560px){.pick .hp{display:none}.pick.hasp .pc{padding-right:24px}}
 .pick::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(6,10,26,.96) 8%,rgba(6,10,26,.35) 55%,transparent)}
 .pc{position:relative;z-index:2;padding:24px}
 .tag{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(61,123,255,.22);color:var(--ice);border:1px solid rgba(143,211,255,.3)}
@@ -129,10 +140,12 @@ nav.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16p
 @media(hover:none){.rh .ctl{display:none}}
 .track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:max(4vw,16px);padding:10px max(4vw,16px) 18px;margin:-10px 0 -18px;scrollbar-width:none}
 .track::-webkit-scrollbar{display:none}
-.track>*{flex:0 0 clamp(190px,20vw,290px);scroll-snap-align:start}
+.track>*{flex:0 0 clamp(148px,13vw,212px);scroll-snap-align:start}
 .row.flash .rh h2{animation:fl 1.4s}@keyframes fl{0%{color:var(--ice)}100%{color:inherit}}
 .card{position:relative;border-radius:16px;cursor:pointer;transition:transform .25s,box-shadow .25s}
-.card .art{aspect-ratio:16/10;border-radius:16px;display:flex;align-items:flex-end;padding:12px 14px;border:1px solid rgba(255,255,255,.08)}
+.card .art{aspect-ratio:2/3;border-radius:16px;display:flex;align-items:flex-end;padding:12px 14px;border:1px solid rgba(255,255,255,.08)}
+.ctt{margin-top:9px;font-weight:700;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ctt+.cm{margin-top:5px}
 .card .tt{font-size:clamp(17px,1.5vw,22px);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card:hover{transform:translateY(-6px)}.card:hover .art{box-shadow:0 16px 36px rgba(0,0,0,.55),0 0 0 2px var(--blue)}
 .cm{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden}
@@ -144,7 +157,7 @@ nav.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16p
 .new{position:absolute;top:10px;left:10px;z-index:4;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--lime);color:#0a1200}
 .rank{position:absolute;left:10px;top:10px;z-index:4;min-width:34px;height:34px;padding:0 8px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:16px;background:rgba(6,10,26,.7);backdrop-filter:blur(6px);border:1px solid var(--line)}
 .rank.g{background:var(--ice);color:var(--bg)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,44vw),1fr));gap:22px 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(168px,44vw),1fr));gap:22px 12px}
 .empty{color:var(--mute);max-width:56ch}
 .hint{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:22px;padding:16px 20px;border-radius:var(--r);border:1px dashed rgba(143,211,255,.35);color:#c9d3f0;font-size:15px}
 .hint b{color:var(--ink)}
@@ -166,6 +179,7 @@ nav.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16p
 .sc::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(6,10,26,.85),transparent 50%);pointer-events:none}
 .sc .scm{position:absolute;z-index:3;left:22px;right:22px;bottom:18px;font-size:13px;color:#dce6ff;display:flex;gap:8px;flex-wrap:wrap}
 .sc .art{padding-bottom:58px}
+.sct{flex:1 0 100%;font-size:21px;line-height:1.15;font-weight:800;letter-spacing:-.02em;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.6)}
 .sc.top{cursor:grab;transition:none}
 .stamp{position:absolute;top:26px;z-index:4;padding:6px 14px;border-radius:12px;font-weight:800;font-size:22px;border:3px solid;opacity:0;transform:rotate(-12deg)}
 .stamp.y{left:22px;color:var(--lime);border-color:var(--lime)}.stamp.n{right:22px;color:#ff7a8a;border-color:#ff7a8a;transform:rotate(12deg)}
@@ -177,10 +191,10 @@ nav.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16p
 .keys{text-align:center;font-size:13px;color:var(--mute);margin-top:10px}
 .live h3{font-size:18px;margin-bottom:4px}.live .sub{font-size:13px;color:var(--mute);margin-bottom:14px}
 .live ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.live li{display:grid;grid-template-columns:30px 64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);transition:background .4s}
+.live li{display:grid;grid-template-columns:30px 44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);transition:background .4s}
 .live li.up{background:rgba(61,123,255,.22)}
 .live li .n{font-weight:800;text-align:center;color:var(--mute)}
-.live li .art{height:40px;border-radius:8px}.live li .art .tt{display:none}
+.live li .art{aspect-ratio:2/3;border-radius:8px}.live li .art .tt{display:none}
 .live li .t{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .live li .t small{display:block;font-weight:500;color:var(--mute)}
 .live .emptyl{color:var(--mute);font-size:14px;padding:14px;border-radius:14px;border:1px dashed var(--line)}
@@ -200,10 +214,12 @@ nav.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16p
 /* modal */
 dialog{border:1px solid var(--line);padding:0;border-radius:24px;background:var(--bg2);color:var(--ink);width:min(880px,96vw);max-height:92vh;overflow-y:auto;box-shadow:0 30px 80px rgba(0,0,0,.7)}
 dialog::backdrop{background:rgba(3,6,18,.75);backdrop-filter:blur(4px)}
-.mh{position:relative}.mh .art{aspect-ratio:16/8;display:flex;align-items:flex-end;padding:0 32px 76px}
-.mh::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--bg2) 0,transparent 55%);pointer-events:none}
-.mh .tt{font-size:clamp(32px,5vw,56px);position:relative;z-index:2}
-.mh .btns{position:absolute;left:32px;bottom:18px;z-index:3}
+.mh{position:relative;overflow:hidden}.mh .mbg{position:absolute;inset:0}
+.mh::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(to top,var(--bg2) 0,transparent 70%);pointer-events:none}
+.mc{position:relative;z-index:2;display:flex;align-items:flex-end;gap:24px;padding:64px 32px 20px}
+.mp{flex:none;width:clamp(110px,22vw,168px);aspect-ratio:2/3;border-radius:14px;overflow:hidden;background:var(--bg3);box-shadow:0 14px 40px rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.22)}
+.mi{min-width:0;flex:1}
+.mi .tt{font-size:clamp(28px,4.4vw,48px);margin-bottom:16px}
 .x{position:absolute;top:14px;right:14px;z-index:4;width:42px;height:42px;border-radius:50%;background:rgba(6,10,26,.7);border:1px solid var(--line);font-size:22px}
 .mb{padding:16px 32px 30px}
 .mb h3{font-size:20px;margin:26px 0 12px}
@@ -211,11 +227,15 @@ dialog::backdrop{background:rgba(3,6,18,.75);backdrop-filter:blur(4px)}
 .how{padding:30px 32px;max-width:72ch}.how h2{font-size:28px;margin-bottom:12px}.how p{color:#c9d3f0}
 .how table{border-collapse:collapse;margin:12px 0;font-size:14px;width:100%}.how td{padding:8px 0;border-bottom:1px solid var(--line)}.how td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 code{background:var(--bg3);padding:1px 6px;border-radius:6px;font-size:14px;overflow-wrap:anywhere}
-@media(max-width:640px){.mh .art{padding:0 18px 76px}.mh .btns{left:18px}.mb,.how{padding:16px 18px 26px}}
+@media(max-width:640px){.mc{padding:56px 18px 16px;gap:14px}.mb,.how{padding:16px 18px 26px}}
 .toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,24px);opacity:0;z-index:90;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;padding:12px 18px;border-radius:999px;transition:.3s;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.5);white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .foot{color:var(--mute);font-size:13px;padding-top:40px}
 .foot button{color:var(--ice);text-decoration:underline}
+.how h3{font-size:18px;margin:24px 0 6px}
+.credit{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--mute)}
+.credit img{height:14px;width:auto;flex:none}
+.credit span{flex:1 1 260px}
 </style>
 <style>
 /* Liquid glass ala iOS: kaca tembus pandang, blur + saturasi, kilau di tepi atas, mengecil saat ditekan */
@@ -264,6 +284,17 @@ const HEART = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5
 const HEART_O = HEART.replace('fill="currentColor"', 'fill="none" stroke="currentColor" stroke-width="2.2"');
 $('[data-sw="1"]').innerHTML = HEART;
 
+// poster TMDB (poster_path dari data/posters.json lewat /api/items)
+const IMG = 'https://image.tmdb.org/t/p/';
+const poImg = (it, size, cls = 'po') => it.poster ? `<img class="${cls}" src="${IMG}${size}${it.poster}" alt="" loading="lazy" decoding="async" onload="this.classList.add('ok')" onerror="this.remove()">` : '';
+// judul tampilan: "Fugitive, The (…)" -> "The Fugitive" (data asli tetap dipakai untuk pencarian)
+const pretty = t => {
+  let s = t, p;
+  do { p = s; s = s.replace(/(\S)\s*\([^)]*\)\s*$/, '$1'); } while (s !== p);
+  const m = s.match(/^(.*),\s+(The|A|An|Le|La|Les|L'|Il|Lo|Das|Der|Die|El|Los|Las|Un|Une)$/i);
+  return m ? (m[2].endsWith("'") ? m[2] + m[1] : m[2] + ' ' + m[1]) : s;
+};
+
 let M, N, items, pop, likes = [], dis = new Set(), scores = null, rank = null, because = null, vibeData = [], uid = null, view = 'home', mood = 0, prevTop = new Set(), seen = new Set();
 const simCache = new Map();
 
@@ -297,15 +328,15 @@ async function sync(task) {             // jalankan aksi ke server, lalu perbaru
 }
 
 // ---------- rendering ----------
-function art(j, cls = '') {
+function art(j, cls = '', size = 'w342', amb = false) {
   const it = items[j], g1 = GC[it.g[0]] || ['#3d7bff', '#060a1a', '#8fd3ff'], g2 = GC[it.g[1]] || g1, h = (j * 2654435761) >>> 0;
-  return `<div class="art s${h % 4} ${cls}" style="--a:${h % 360}deg;--c1:${g1[0]};--c2:${g2[1]};--c3:${g1[2]}66;--x:${20 + h % 60}%;--y:${15 + (h >> 8) % 50}%"><div class="tt f${FONT(it.g[0])}">${esc(it.t)}</div></div>`;
+  return `<div class="art s${h % 4} ${amb ? 'amb ' : ''}${cls}" style="--a:${h % 360}deg;--c1:${g1[0]};--c2:${g2[1]};--c3:${g1[2]}66;--x:${20 + h % 60}%;--y:${15 + (h >> 8) % 50}%">${amb ? '' : `<div class="tt f${FONT(it.g[0])}">${esc(it.dt)}</div>`}${poImg(it, size)}</div>`;
 }
-const heartBtn = j => { const on = liked(j); return `<button class="heart ${on ? 'on' : ''}" data-like="${j}" aria-pressed="${on}" aria-label="${on ? 'Batal suka' : 'Suka'} ${esc(items[j].t)}">${on ? HEART : HEART_O}</button>`; };
+const heartBtn = j => { const on = liked(j); return `<button class="heart ${on ? 'on' : ''}" data-like="${j}" aria-pressed="${on}" aria-label="${on ? 'Batal suka' : 'Suka'} ${esc(items[j].dt)}">${on ? HEART : HEART_O}</button>`; };
 function card(j, o = {}) {
   const it = items[j], m = matchPct(j);
   const badge = o.rank ? `<span class="rank ${o.rank <= 3 ? 'g' : ''}">${o.rank}</span>` : o.isNew ? '<span class="new">baru</span>' : '';
-  return `<div class="card" data-open="${j}" tabindex="0" role="button" aria-label="${esc(it.t)}">${badge}${heartBtn(j)}${art(j)}
+  return `<div class="card" data-open="${j}" tabindex="0" role="button" aria-label="${esc(it.dt)}">${badge}${heartBtn(j)}${art(j)}${it.poster ? `<div class="ctt">${esc(it.dt)}</div>` : ''}
   <div class="cm">${m ? `<span class="mt">${m}% match</span>` : ''}<span>${it.y || ''} · ${esc(it.g.slice(0, 2).join(', '))}</span></div></div>`;
 }
 let rid = 0;
@@ -320,15 +351,15 @@ const moodF = j => MOODS[mood][1](items[j]);
 function renderBento() {
   const n = likes.length, j = topBy(scores || pop, 1, moodF)[0] ?? topBy(scores || pop, 1)[0], it = items[j], on = liked(j);
   const v = vibe(), stackIds = topBy(scores || pop, 3, j2 => j2 !== j);
-  const why = scores ? `Paling nyambung sama selera dari ${n} film yang kamu like, terutama <b>${esc(items[closestLiked(j)].t)}</b>.` : 'Film yang paling banyak ditonton di sini. Like apa aja, nanti kartu ini berubah jadi rekomendasi khusus buat kamu.';
-  $('#bento').innerHTML = `<article class="tile pick">${art(j)}<div class="pc"><span class="tag">${scores ? 'Pilihan teratas buat kamu' : 'Lagi paling rame'}${mood ? ' · ' + MOODS[mood][0] : ''}</span>
-    <h1 class="tt f${FONT(it.g[0])}">${esc(it.t)}</h1>
+  const why = scores ? `Paling nyambung sama selera dari ${n} film yang kamu like, terutama <b>${esc(items[closestLiked(j)].dt)}</b>.` : 'Film yang paling banyak ditonton di sini. Like apa aja, nanti kartu ini berubah jadi rekomendasi khusus buat kamu.';
+  $('#bento').innerHTML = `<article class="tile pick${it.poster ? ' hasp' : ''}">${art(j, '', 'w500', true)}${it.poster ? `<div class="hp">${poImg(it, 'w500', 'po1')}</div>` : ''}<div class="pc"><span class="tag">${scores ? 'Pilihan teratas buat kamu' : 'Lagi paling rame'}${mood ? ' · ' + MOODS[mood][0] : ''}</span>
+    <h1 class="tt f${FONT(it.g[0])}">${esc(it.dt)}</h1>
     <div class="meta">${scores ? `<span class="mt">${matchPct(j)}% match</span>` : ''}<span>${it.y || ''}</span><span>${esc(it.g.join(' · '))}</span></div>
     <p class="why">${why}</p>
     <div class="btns"><button class="b1 ${on ? 'on' : ''}" data-like="${j}">${on ? HEART : HEART_O}${on ? 'Disukai' : 'Suka'}</button><button class="b2" data-open="${j}">Detail</button></div></div></article>
   <article class="tile vibe"><div class="th"><span>Vibe kamu</span><span>update tiap like</span></div>
     ${v.length ? `<div class="vibename">Kamu <span>${esc(VIBES[v[0][0]] || v[0][0])}</span></div>${v.map(([g, p]) => `<div class="bar"><span>${esc(g)}</span><span class="tr"><i style="width:${p}%"></i></span><b>${p}%</b></div>`).join('')}` : `<div class="vibename">Vibe kamu <span>masih misteri</span></div><p class="why" style="margin:0">Like minimal 1 film. Bar genre di sini kebentuk dari like kamu ditambah rekomendasi teratas model.</p>`}</article>
-  <article class="tile swp" data-go="swipe" role="button" tabindex="0"><h3>Swipe mode</h3><p>Geser kanan kalau suka. Rekomendasi berubah live di setiap swipe.</p><div class="stack">${stackIds.map(x => art(x)).join('')}</div></article>
+  <article class="tile swp" data-go="swipe" role="button" tabindex="0"><h3>Swipe mode</h3><p>Geser kanan kalau suka. Rekomendasi berubah live di setiap swipe.</p><div class="stack">${stackIds.map(x => art(x, '', 'w154')).join('')}</div></article>
   <article class="tile"><div class="th"><span>Personalisasi</span></div><div class="prog"><div class="ring" style="--p:${Math.min(100, n / FULL * 100)}"><span>${Math.min(n, FULL)}/${FULL}</span></div>
     <p>${n === 0 ? 'Belum kenal kamu. Sementara ini yang tampil film populer.' : n < FULL ? `${FULL - n} like lagi biar 100% dari model WRMF. Sekarang masih dicampur film populer.` : 'Full personal. Semua rekomendasi dihitung dari vektor selera kamu.'}</p></div></article>`;
 }
@@ -345,14 +376,14 @@ function renderRows(flash) {
     h += row(mood ? `Buat kamu · ${MOODS[mood][0]}` : 'Buat kamu', likes.length < FULL ? `dari ${likes.length} like · masih dicampur film populer` : `WRMF fold-in dari ${likes.length} like`, rec, {id: 'rec', flash, markNew: true});
     prevTop = new Set(rec);
     const s = likes[likes.length - 1];
-    h += row('Karena kamu suka ' + items[s].t, 'paling dekat di ruang laten', simList(s, 18, moodF), {id: 'because'});
+    h += row('Karena kamu suka ' + items[s].dt, 'paling dekat di ruang laten', simList(s, 18, moodF), {id: 'because'});
   } else h += `<div class="hint px" style="margin-inline:max(4vw,16px)"><b>Rekomendasi muncul otomatis.</b> Tekan ♥ di film mana aja atau coba Swipe mode. Setiap like langsung mengubah baris "Buat kamu".</div>`;
   h += row('Lagi rame minggu ini', 'peringkat jumlah rating', topBy(pop, 10, moodF), {id: 'top', ranked: true});
   const gs = mood ? [] : ['Comedy', 'Drama', 'Action', 'Sci-Fi', 'Thriller', 'Animation', 'Romance'];
   vibe().slice(0, 2).forEach(([g]) => { if (!mood) { const i = gs.indexOf(g); if (i > -1) gs.splice(i, 1); gs.unshift(g); } });
   gs.slice(0, 6).forEach(g => h += row(g, scores ? 'diurutkan sesuai selera kamu' : 'terpopuler', topBy(scores || pop, 18, j => items[j].g.includes(g)), {id: 'g-' + g}));
   if (mood) h += row('Semua ' + MOODS[mood][0], 'diurutkan untukmu', topBy(scores || pop, 40, moodF).slice(10), {id: 'moodall'});
-  h += `<p class="foot px">Prototype tugas Sistem Rekomendasi · model WRMF-(2) dilatih pada MovieLens · <button data-how>Cara kerja</button></p>`;
+  h += `<p class="foot px">Prototype tugas Sistem Rekomendasi · model WRMF-(2) dilatih pada MovieLens · <button data-how>Cara kerja &amp; kredit</button> · Poster dari TMDB</p>`;
   $('#rows').innerHTML = h;
   document.querySelectorAll('#rows .track').forEach(t => { if (t.id !== 'rec' && keep[t.id]) t.scrollLeft = keep[t.id]; });
 }
@@ -364,7 +395,7 @@ function renderGrid(title, list, empty) {
 
 function render(flash) {
   const q = $('#q').value.trim().toLowerCase();
-  if (q) { const list = [...pop.keys()].filter(j => items[j].t.toLowerCase().includes(q) || items[j].g.some(g => g.toLowerCase() === q)).sort((a, b) => pop[b] - pop[a]).slice(0, 60); return renderGrid(`Hasil “${esc(q)}”`, list, 'Nggak ketemu. Katalognya 1.286 film (yang punya ≥ 20 rating di MovieLens).'); }
+  if (q) { const list = [...pop.keys()].filter(j => items[j].t.toLowerCase().includes(q) || items[j].dt.toLowerCase().includes(q) || items[j].g.some(g => g.toLowerCase() === q)).sort((a, b) => pop[b] - pop[a]).slice(0, 60); return renderGrid(`Hasil “${esc(q)}”`, list, `Nggak ketemu. Katalognya ${N.toLocaleString('id-ID')} film (yang punya ≥ 20 rating di MovieLens).`); }
   if (view === 'mylist') return renderGrid(`Sukaku · ${likes.length} film`, [...likes].reverse(), 'Belum ada yang di-like. Tekan ♥ di film mana aja, atau coba Swipe mode.');
   renderBento(); renderMoods(); renderRows(flash);
 }
@@ -378,7 +409,7 @@ function buildDeck() {             // selang-seling: rekomendasi (exploit) & fil
   deck = out;
 }
 function renderDeck() {
-  $('#deck').innerHTML = deck.slice(0, 3).map((j, i) => `<div class="sc ${i === 0 ? 'top' : ''}" data-j="${j}"><span class="stamp y">SUKA</span><span class="stamp n">SKIP</span>${art(j)}<div class="scm">${matchPct(j) ? `<span class="mt">${matchPct(j)}% match</span>` : ''}<span>${items[j].y || ''}</span><span>${esc(items[j].g.slice(0, 3).join(' · '))}</span></div></div>`).reverse().join('') || '<p class="empty" style="padding:40px;text-align:center">Kartunya habis. Tutup dulu, lalu buka lagi.</p>';
+  $('#deck').innerHTML = deck.slice(0, 3).map((j, i) => `<div class="sc ${i === 0 ? 'top' : ''}" data-j="${j}"><span class="stamp y">SUKA</span><span class="stamp n">SKIP</span>${art(j, '', 'w500')}<div class="scm">${items[j].poster ? `<b class="sct">${esc(items[j].dt)}</b>` : ''}${matchPct(j) ? `<span class="mt">${matchPct(j)}% match</span>` : ''}<span>${items[j].y || ''}</span><span>${esc(items[j].g.slice(0, 3).join(' · '))}</span></div></div>`).reverse().join('') || '<p class="empty" style="padding:40px;text-align:center">Kartunya habis. Tutup dulu, lalu buka lagi.</p>';
   // kartu teratas harus di DOM paling akhir agar tampil di atas; nth-child styling dibalik
   const cards = [...$('#deck').children]; cards.forEach((c, i) => { const d = cards.length - 1 - i; c.style.zIndex = 10 - d; c.style.transform = d ? `scale(${1 - d * .04}) translateY(${d * 24}px)` : ''; c.style.opacity = d ? 1 - d * .3 : 1; });
   bindDrag();
@@ -386,7 +417,7 @@ function renderDeck() {
 function renderLive() {
   const top = scores ? topBy(scores, 6) : [];
   $('#live').innerHTML = `<h3>Rekomendasi kamu, live</h3><p class="sub">${scores ? (likes.length < FULL ? `${likes.length} like · makin akurat sampai ${FULL}` : `${likes.length} like · full WRMF`) : 'Swipe kanan satu film dan daftar ini langsung muncul'}</p>` +
-    (top.length ? `<ol>${top.map((j, i) => `<li class="${prevLive.includes(j) ? '' : 'up'}"><span class="n">${i + 1}</span>${art(j)}<span class="t">${esc(items[j].t)}<small>${esc(items[j].g.slice(0, 2).join(', '))}</small></span><span class="mt">${matchPct(j)}%</span></li>`).join('')}</ol>` : '<div class="emptyl">Belum ada like.</div>');
+    (top.length ? `<ol>${top.map((j, i) => `<li class="${prevLive.includes(j) ? '' : 'up'}"><span class="n">${i + 1}</span>${art(j, '', 'w92')}<span class="t">${esc(items[j].dt)}<small>${esc(items[j].g.slice(0, 2).join(', '))}</small></span><span class="mt">${matchPct(j)}%</span></li>`).join('')}</ol>` : '<div class="emptyl">Belum ada like.</div>');
   prevLive = top;
 }
 function decide(yes) {
@@ -410,10 +441,10 @@ function closeSwipe() { $('#sw').classList.remove('open'); document.body.style.o
 async function openDetail(j) {
   await similar(j).catch(() => {});
   const it = items[j], on = liked(j), m = matchPct(j);
-  $('#dlgBody').innerHTML = `<div class="mh">${art(j)}<button class="x" data-x aria-label="Tutup">×</button>
-  <div class="btns"><button class="b1 ${on ? 'on' : ''}" data-like="${j}">${on ? HEART : HEART_O}${on ? 'Disukai' : 'Suka'}</button><button class="b2" data-dis="${j}">${dis.has(j) ? 'Tampilkan lagi' : 'Nggak tertarik'}</button></div></div>
+  $('#dlgBody').innerHTML = `<div class="mh">${art(j, 'mbg', 'w500', true)}<button class="x" data-x aria-label="Tutup">×</button>
+  <div class="mc">${it.poster ? `<div class="mp">${poImg(it, 'w342', 'po1')}</div>` : ''}<div class="mi"><h2 class="tt f${FONT(it.g[0])}">${esc(it.dt)}</h2><div class="btns"><button class="b1 ${on ? 'on' : ''}" data-like="${j}">${on ? HEART : HEART_O}${on ? 'Disukai' : 'Suka'}</button><button class="b2" data-dis="${j}">${dis.has(j) ? 'Tampilkan lagi' : 'Nggak tertarik'}</button></div></div></div></div>
   <div class="mb"><div class="meta">${m ? `<span class="mt">${m}% match</span>` : ''}<span>${it.y || ''}</span><span>${esc(it.g.join(' · '))}</span><span>${it.p} orang merating</span></div>
-  <p class="why">${scores ? (on ? 'Film ini ikut membentuk vektor selera kamu.' : `Paling mirip dengan film yang kamu like: <b>${esc(items[closestLiked(j)].t)}</b>. Skor model: ${scores[j].toFixed(2)} (z-score).`) : 'Like film ini buat mulai bikin rekomendasi khusus kamu.'}</p>
+  <p class="why">${scores ? (on ? 'Film ini ikut membentuk vektor selera kamu.' : `Paling mirip dengan film yang kamu like: <b>${esc(items[closestLiked(j)].dt)}</b>. Skor model: ${scores[j].toFixed(2)} (z-score).`) : 'Like film ini buat mulai bikin rekomendasi khusus kamu.'}</p>
   <h3>Mirip film ini</h3><div class="mgrid">${simList(j, 9).map(x => card(x)).join('')}</div></div>`;
   const d = $('#dlg'); if (!d.open) { d.showModal(); d.scrollTop = 0; }
 }
@@ -425,7 +456,10 @@ function openHow() {
   <p>Kalau like masih di bawah ${FULL}, skor WRMF dicampur popularitas: bobot WRMF = like / ${FULL}. Di simulasi cold-start notebook, fold-in dari 1 film masih kalah dari rekomendasi populer. "% match" adalah peringkat persentil, bukan probabilitas. "Vibe kamu" = sebaran genre dari film yang di-like ditambah 30 rekomendasi teratas.</p>
   <p>Swipe mode menyelang-nyeling film rekomendasi teratas (exploit) dengan film populer acak (explore), supaya profil kamu nggak cuma muter di satu genre.</p>
   <table><tbody>${['NDCG@10', 'Recall@10', 'NDCG@50', 'Recall@50', 'Recall@200'].map(k => `<tr><td>${k} (test set, ×100)</td><td>${t[k]}</td></tr>`).join('')}</tbody></table>
-  <button class="b2" data-reset>Hapus semua like & mulai ulang</button></div>`;
+  <h3>Kredit</h3>
+  <div class="credit"><img src="/tmdb-logo.svg" alt="TMDB" onerror="this.replaceWith(document.createTextNode('TMDB'))"><span>This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Poster film berasal dari TMDB.</span></div>
+  <div class="credit"><span>Data rating: MovieLens 10M (GroupLens Research, University of Minnesota).</span></div>
+  <p style="margin-top:18px"><button class="b2" data-reset>Hapus semua like & mulai ulang</button></p></div>`;
   const d = $('#dlg'); if (!d.open) d.showModal();
 }
 
@@ -469,7 +503,7 @@ async function init() {
   try {
     const [meta, list] = await Promise.all([api('/meta'), api('/items')]);
     M = {meta}; FULL = meta.fullAt;
-    items = []; list.forEach(it => { items[it.idx] = {id: it.movieId, t: it.title, y: it.year, g: it.genres, p: it.popularity}; });
+    items = []; list.forEach(it => { items[it.idx] = {id: it.movieId, t: it.title, dt: pretty(it.title), y: it.year, g: it.genres, p: it.popularity, poster: it.poster || null}; });
     N = items.length; pop = Float64Array.from(items, it => it.p);
     try { uid = localStorage.getItem('kineku_uid'); } catch (e) {}
     let st = null;
