@@ -156,6 +156,7 @@ img.po1.ok{opacity:1}
 .empty{color:var(--mute);max-width:56ch}
 .hint{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:22px;padding:16px 20px;border-radius:var(--r);border:1px dashed rgba(143,211,255,.35);color:#c9d3f0;font-size:15px}
 .hint b{color:var(--ink)}
+.hint .moods{padding-block:0;flex:1 0 100%}.demo-row{padding:0 0 18px}
 </style>
 <main id="rows"></main>
 
@@ -290,7 +291,7 @@ const pretty = t => {
 };
 
 let M, N, items, pop, likes = [], dis = new Set(), scores = null, rank = null, because = null, vibeData = [], uid = null, view = 'home', mood = 0, prevTop = new Set(), seen = new Set();
-const simCache = new Map();
+const simCache = new Map(), byMovie = new Map();   // byMovie: movieId MovieLens -> idx item di model
 
 // ---------- API client: semua perhitungan model ada di server Node.js ----------
 async function api(path, opt = {}) {
@@ -362,6 +363,14 @@ function renderMoods() {
   $('#moods').innerHTML = `<span class="lbl">Lagi mau nonton apa?</span>` + MOODS.map(([m], i) => `<button data-mood="${i}" aria-pressed="${i === mood}">${esc(m)}</button>`).join('');
 }
 
+// Profil contoh untuk demo: 8 film per profil (movieId MovieLens, stabil walau urutan item di model berubah).
+const DEMO = [
+  {name: 'Klasik & arthouse', ids: [1237, 1217, 1260, 306, 307, 1250, 899, 2351]},
+  {name: 'Animasi keluarga', ids: [1, 364, 588, 595, 6377, 4306, 4886, 8961]},
+  {name: 'Aksi & thriller', ids: [1036, 589, 2571, 1198, 3578, 5418, 377, 648]},
+];
+const demoChips = (cls = '') => `<div class="moods ${cls}"><span class="lbl">Profil contoh</span>${DEMO.map((d, i) => `<button data-demo="${i}">${esc(d.name)}</button>`).join('')}</div>`;
+
 function renderRows(flash) {
   const keep = {}; document.querySelectorAll('#rows .track').forEach(t => keep[t.id] = t.scrollLeft);
   rid = 0; let h = '';
@@ -371,7 +380,7 @@ function renderRows(flash) {
     prevTop = new Set(rec);
     const s = likes[likes.length - 1];
     h += row('Karena kamu suka ' + items[s].dt, 'paling dekat di ruang laten', simList(s, 18, moodF), {id: 'because'});
-  } else h += `<div class="hint px" style="margin-inline:max(4vw,16px)"><b>Pilih beberapa film yang kamu suka</b> dengan menekan ♥, atau coba Swipe mode. Rekomendasinya akan muncul di sini.</div>`;
+  } else h += `<div class="hint px" style="margin-inline:max(4vw,16px)"><b>Pilih beberapa film yang kamu suka</b> dengan menekan ♥, atau coba Swipe mode. Rekomendasinya akan muncul di sini.${demoChips()}</div>`;
   h += row('Paling banyak dinilai', 'berdasarkan jumlah rating di MovieLens', topBy(pop, 10, moodF), {id: 'top', ranked: true});
   const gs = mood ? [] : ['Comedy', 'Drama', 'Action', 'Sci-Fi', 'Thriller', 'Animation', 'Romance'];
   vibe().slice(0, 2).forEach(([g]) => { if (!mood) { const i = gs.indexOf(g); if (i > -1) gs.splice(i, 1); gs.unshift(g); } });
@@ -382,15 +391,15 @@ function renderRows(flash) {
   document.querySelectorAll('#rows .track').forEach(t => { if (t.id !== 'rec' && keep[t.id]) t.scrollLeft = keep[t.id]; });
 }
 
-function renderGrid(title, list, empty) {
+function renderGrid(title, list, empty, extra = '') {
   $('#bento').innerHTML = ''; $('#moods').innerHTML = '';
-  $('#rows').innerHTML = `<section class="px" style="padding-top:28px"><h2 style="font-size:28px;margin-bottom:20px">${title}</h2>${list.length ? `<div class="grid">${list.map(j => card(j)).join('')}</div>` : `<p class="empty">${empty}</p>`}</section>`;
+  $('#rows').innerHTML = `<section class="px" style="padding-top:28px"><h2 style="font-size:28px;margin-bottom:20px">${title}</h2>${extra}${list.length ? `<div class="grid">${list.map(j => card(j)).join('')}</div>` : `<p class="empty">${empty}</p>`}</section>`;
 }
 
 function render(flash) {
   const q = $('#q').value.trim().toLowerCase();
   if (q) { const list = [...pop.keys()].filter(j => items[j].t.toLowerCase().includes(q) || items[j].dt.toLowerCase().includes(q) || items[j].g.some(g => g.toLowerCase() === q)).sort((a, b) => pop[b] - pop[a]).slice(0, 60); return renderGrid(`Hasil “${esc(q)}”`, list, `Film tidak ditemukan. Katalog berisi ${N.toLocaleString('id-ID')} film dari MovieLens (minimal 20 rating).`); }
-  if (view === 'mylist') return renderGrid(`Sukaku · ${likes.length} film`, [...likes].reverse(), 'Belum ada film yang kamu suka. Tekan ♥ pada sebuah film, atau coba Swipe mode.');
+  if (view === 'mylist') return renderGrid(`Sukaku · ${likes.length} film`, [...likes].reverse(), 'Belum ada film yang kamu suka. Tekan ♥ pada sebuah film, atau coba Swipe mode.', demoChips('demo-row'));
   renderBento(); renderMoods(); renderRows(flash);
 }
 
@@ -444,12 +453,22 @@ async function openDetail(j) {
 }
 function openHow() {
   const m = M.meta, t = m.test_metrics;
+  const num = x => Number(x).toLocaleString('id-ID', {maximumFractionDigits: 6});
+  const met = x => Number(x).toLocaleString('id-ID', {minimumFractionDigits: 2, maximumFractionDigits: 2});
   $('#dlgBody').innerHTML = `<button class="x" data-x aria-label="Tutup">×</button><div class="how"><h2>Cara kerja</h2>
-  <p>Model <b>WRMF-(2)</b>: one-class matrix factorization point-wise dengan ALS (Chen &amp; Lin, RecSys 2024). Dilatih pada <code>${esc(m.dataset)}</code>: ${m.n_users} user × ${m.n_items} film, k = ${m.k}, α = ${m.alpha}, λ = ${m.lam}, γ₀ = ${m.gamma0}.</p>
-  <p>Server Node.js memuat faktor film <code>H</code> hasil training notebook. Setiap like dikirim ke <code>POST /api/users/:id/likes</code>, server menghitung ulang vektor selera <code>w</code> lewat satu sistem ${m.k}×${m.k} (fold-in, sama dengan satu langkah ALS), lalu skor film = <code>H·w</code>. Tidak ada training ulang, dan like kamu tersimpan di server.</p>
-  <p>Kalau film yang disukai masih kurang dari ${FULL}, skor WRMF dicampur popularitas: bobot WRMF = jumlah film disukai / ${FULL}. Di simulasi cold-start pada notebook, fold-in dari 1 film masih kalah dari rekomendasi populer. "% match" adalah peringkat persentil, bukan probabilitas. Bagian "Selera kamu" = sebaran genre dari film yang disukai ditambah 30 rekomendasi teratas.</p>
-  <p>Swipe mode menyelang-nyeling film rekomendasi teratas (exploit) dengan film populer acak (explore), supaya profilmu tidak terpaku pada satu genre.</p>
-  <table><tbody>${['NDCG@10', 'Recall@10', 'NDCG@50', 'Recall@50', 'Recall@200'].map(k => `<tr><td>${k} (test set, ×100)</td><td>${t[k]}</td></tr>`).join('')}</tbody></table>
+  <h3>Modelnya</h3>
+  <p>Kineku memakai <b>WRMF-(2)</b>, metode matrix factorization untuk data implisit, yaitu data yang hanya memberi tahu film mana yang pernah ditonton, bukan mana yang tidak disukai. Metodenya diambil dari paper Chen &amp; Lin (RecSys 2024). Modelnya dilatih di notebook pada MovieLens 10M (${num(m.n_users)} user dan ${num(m.n_items)} film). Setiap film diwakili ${m.k} angka, dengan pengaturan α = ${num(m.alpha)}, λ = ${num(m.lam)}, dan γ₀ = ${num(m.gamma0)}.</p>
+  <h3>Dari film yang kamu suka ke rekomendasi</h3>
+  <p>Server hanya menyimpan angka tiap film hasil training. Kamu tidak ada di data training, jadi angka untuk dirimu dihitung dari film yang kamu suka, dengan satu langkah ALS yang disebut <i>fold-in</i>. Hitungannya kecil (sistem persamaan ${m.k}×${m.k}), jadi hasilnya muncul langsung. Setelah itu, skor tiap film didapat dari mengalikan angka film dengan angkamu, dan film dengan skor tertinggi menjadi rekomendasi. Tidak ada training ulang, dan pilihanmu tersimpan di server.</p>
+  <h3>Kalau baru sedikit memilih</h3>
+  <p>Angka dirimu belum bisa dipercaya kalau baru dihitung dari 1 atau 2 film. Di simulasi pada notebook, hasil dari 1 film bahkan masih kalah dibanding merekomendasikan film populer saja. Karena itu, selama film yang kamu suka kurang dari ${FULL}, skornya dicampur dengan popularitas. Porsi WRMF sama dengan jumlah film yang kamu suka dibagi ${FULL}, jadi 1 film berarti ${Math.round(100 / FULL)}% WRMF. Mulai ${FULL} film, rekomendasinya sepenuhnya dari WRMF.</p>
+  <h3>Arti angka di layar</h3>
+  <p><b>% match</b> adalah peringkat film itu untukmu. Film di peringkat pertama mendapat sekitar 99%, lalu makin ke bawah makin kecil. Angka ini bukan peluang kamu akan menyukainya.</p>
+  <p><b>Selera kamu</b> adalah sebaran genre dari film yang kamu suka (bobot 2) ditambah 30 rekomendasi teratas.</p>
+  <p><b>Swipe mode</b> menampilkan kartu bergantian antara rekomendasi teratas dan film populer yang dipilih acak, supaya profilmu tidak terpaku pada satu genre.</p>
+  <h3>Seberapa akurat?</h3>
+  <p>Diuji pada data uji, yaitu 10% interaksi yang disembunyikan saat training. Recall@10 sebesar ${met(t['Recall@10'])} artinya sekitar ${Math.round(t['Recall@10'])}% film yang benar-benar ditonton user di data uji berhasil masuk 10 rekomendasi teratas. NDCG juga mengukur hal itu, tetapi film yang tepat di urutan atas dinilai lebih tinggi. Skor maksimumnya 100.</p>
+  <table><tbody>${['NDCG@10', 'Recall@10', 'NDCG@50', 'Recall@50', 'Recall@200'].map(k => `<tr><td>${k}</td><td>${met(t[k])}</td></tr>`).join('')}</tbody></table>
   <h3>Kredit</h3>
   <div class="credit"><img src="/tmdb-logo.svg" alt="TMDB" onerror="this.replaceWith(document.createTextNode('TMDB'))"><span>This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Poster film berasal dari TMDB.</span></div>
   <div class="credit"><span>Data rating: MovieLens 10M (GroupLens Research, University of Minnesota).</span></div>
@@ -468,12 +487,28 @@ async function toggleLike(j) {
   if ($('#dlg').open && $('#dlgBody .mh')) openDetail(+$('#dlgBody .mh [data-like]').dataset.like);
 }
 
+async function loadDemo(k) {
+  const d = DEMO[k], idx = d.ids.map(id => byMovie.get(id)).filter(j => j !== undefined);
+  if (!idx.length) return;
+  seen.clear(); $('#q').value = ''; mood = 0;
+  const ok = await sync(async () => {            // kosongkan profil, lalu sukai film-film contoh (state akhir yang dipakai)
+    await del(`/users/${uid}/profile`);
+    let st; for (const j of idx) st = await post(`/users/${uid}/likes`, {idx: j});
+    return st;
+  });
+  if (!ok) return;
+  if ($('#dlg').open) $('#dlg').close();
+  setView('home'); render(true); scrollTo(0, 0);
+  toast(`Profil contoh dimuat: ${d.name}`);
+}
+
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-like],[data-dis],[data-scroll],[data-go],[data-mood],[data-sw],[data-close-sw],[data-x],[data-how],[data-reset],[data-open]'); if (!b) return;
+  const b = e.target.closest('[data-like],[data-dis],[data-scroll],[data-go],[data-mood],[data-sw],[data-close-sw],[data-x],[data-how],[data-reset],[data-open],[data-demo]'); if (!b) return;
   const d = b.dataset;
   if (d.like !== undefined) { e.stopPropagation(); toggleLike(+d.like); document.querySelectorAll(`.heart[data-like="${d.like}"]`).forEach(h => h.classList.add('pop')); return; }
   if (d.dis !== undefined) { const j = +d.dis; sync(() => dis.has(j) ? del(`/users/${uid}/dislikes/${j}`) : post(`/users/${uid}/dislikes`, {idx: j})).then(ok => { if (ok) { render(); openDetail(j); } }); return; }
   if (d.scroll) { const t = document.getElementById(d.scroll); t.scrollBy({left: d.d * t.clientWidth * .85, behavior: 'smooth'}); return; }
+  if (d.demo !== undefined) return loadDemo(+d.demo);
   if (d.mood !== undefined) { mood = +d.mood; render(); return; }
   if (d.sw !== undefined) return decide(d.sw === '1');
   if (d.closeSw !== undefined) { closeSwipe(); render(); return; }
@@ -498,6 +533,7 @@ async function init() {
     const [meta, list] = await Promise.all([api('/meta'), api('/items')]);
     M = {meta}; FULL = meta.fullAt;
     items = []; list.forEach(it => { items[it.idx] = {id: it.movieId, t: it.title, dt: pretty(it.title), y: it.year, g: it.genres, p: it.popularity, poster: it.poster || null}; });
+    items.forEach((it, j) => byMovie.set(it.id, j));
     N = items.length; pop = Float64Array.from(items, it => it.p);
     try { uid = localStorage.getItem('kineku_uid'); } catch (e) {}
     let st = null;
